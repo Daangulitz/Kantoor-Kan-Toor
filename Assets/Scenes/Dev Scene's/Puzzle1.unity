@@ -3471,11 +3471,22 @@ MonoBehaviour:
     m_Bits: 8
   lazerSize: 5
   triggerAction: {fileID: 1120369429361536294, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  beam: {fileID: 342812753}
-  hitMarker: {fileID: 2381812816187489926, guid: f2f8c9b818345b0d1baeb9525052c889, type: 3}
+  beamPrefabs: []
+  hitPrefabs: []
+  muzzlePrefabs: []
+  beamPoint: {fileID: 0}
+  beamPositionOffset: {x: 0, y: 0, z: 0}
+  beamRotationOffset: {x: 0, y: 0, z: 0}
+  muzzlePoint: {fileID: 0}
+  muzzlePositionOffset: {x: 0, y: 0, z: 0}
+  muzzleRotationOffset: {x: 0, y: 0, z: 0}
+  hitSurfaceOffset: 0.005
+  hitPositionOffset: {x: 0, y: 0, z: 0}
+  beamThickness: 0.01
+  maxVisualLength: 10
+  particlesPerMeter: 80
   missColor: {r: 0, g: 1, b: 0, a: 1}
   hitColor: {r: 1, g: 0, b: 0, a: 1}
-  beamWidth: 0.02
   SplineLineRenderer: {fileID: 803651477}
   splineSegments: {fileID: 803651474}
 --- !u!114 &342812755
@@ -12246,7 +12257,7 @@ GameObject:
   - component: {fileID: 1816272943}
   m_Layer: 0
   m_Name: Torso (1)
-  m_TagString: Untagged
+  m_TagString: KeyDoll
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0

@@ -11,6 +11,8 @@ public class BlacklightText : MonoBehaviour
     private TMP_Text tmp;
     private float[] alphas = new float[0];
     private bool anyVisible;
+    private bool needsRefresh = true;                        // true = apply the hidden state on the next frame
+    private string lastText;
 
     static readonly int PosID      = Shader.PropertyToID("_BlacklightPos");
     static readonly int DirID      = Shader.PropertyToID("_BlacklightDir");
@@ -22,6 +24,19 @@ public class BlacklightText : MonoBehaviour
     void Awake()
     {
         tmp = GetComponent<TMP_Text>();
+    }
+
+    void OnEnable()
+    {
+        HideNow();
+    }
+
+    // Hides all letters immediately (also callable from other scripts)
+    public void HideNow()
+    {
+        alphas = new float[0];       // all letters start at alpha 0
+        anyVisible = false;
+        needsRefresh = true;         // LateUpdate applies the hidden state
     }
 
     // Same math as the Shader Graph mask
@@ -50,18 +65,27 @@ public class BlacklightText : MonoBehaviour
 
     void LateUpdate()
     {
+        // If the text changed, it was rebuilt with full alpha: hide it again
+        if (tmp.text != lastText)
+        {
+            lastText = tmp.text;
+            alphas = new float[0];
+            needsRefresh = true;
+        }
+
         bool lightOn = Shader.GetGlobalFloat(OnID) > 0.5f;
-        if (!lightOn && !anyVisible) return;                // nothing to do while hidden
+        if (!lightOn && !anyVisible && !needsRefresh) return;   // already hidden, nothing to do
 
         tmp.ForceMeshUpdate();
         TMP_TextInfo info = tmp.textInfo;
 
         if (alphas.Length != info.characterCount)
-            alphas = new float[info.characterCount];
+            alphas = new float[info.characterCount];            // new array = all zeros = hidden
 
         // Whole-text mode: one mask value measured at the center of the text
-        float wholeMask = revealPerLetter ? 0f : MaskAt(tmp.bounds.center.Equals(Vector3.zero)
-            ? transform.position : transform.TransformPoint(tmp.bounds.center));
+        float wholeMask = 0f;
+        if (!revealPerLetter)
+            wholeMask = MaskAt(transform.TransformPoint(tmp.textBounds.center));
 
         anyVisible = false;
 
@@ -89,5 +113,6 @@ public class BlacklightText : MonoBehaviour
         }
 
         tmp.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);
+        needsRefresh = false;
     }
 }

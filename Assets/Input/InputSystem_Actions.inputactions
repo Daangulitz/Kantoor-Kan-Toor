@@ -310,7 +310,18 @@
                 {
                     "name": "",
                     "id": "7f8151be-b713-4603-84e7-296d95208c80",
-                    "path": "<XRController>/{SecondaryTrigger}",
+                    "path": "<QuestProTouchController>/triggerPressed",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "XR",
+                    "action": "Attack",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "878daf92-ec8f-4534-9546-5c501b29a2fe",
+                    "path": "<QuestTouchPlusController>/triggerPressed",
                     "interactions": "",
                     "processors": "",
                     "groups": "XR",
