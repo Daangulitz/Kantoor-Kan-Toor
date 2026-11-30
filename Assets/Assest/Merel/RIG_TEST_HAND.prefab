@@ -1,0 +1,142 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &2113273090122182327
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.04305
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.31337
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      propertyPath: m_Name
+      value: RIG_TEST_HAND
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4299519880429002687}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 767568986072991816}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5791678476581410849}
+  m_SourcePrefab: {fileID: 100100000, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+--- !u!1 &1266271791174833126 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+  m_PrefabInstance: {fileID: 2113273090122182327}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4299519880429002687
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1266271791174833126}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07aaccfa1bc2417d8fbd0d9e2e102c2c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.XR.Hands::UnityEngine.XR.Hands.XRHandSkeletonDriver
+  m_XRHandTrackingEvents: {fileID: 5791678476581410849}
+  m_RootTransform: {fileID: 4354794495719189374}
+  m_JointTransformReferences:
+  - m_XRHandJointID: 1
+    m_JointTransform: {fileID: 4354794495719189374}
+  - m_XRHandJointID: 3
+    m_JointTransform: {fileID: 4354794495719189374}
+--- !u!114 &767568986072991816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1266271791174833126}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e1f6ec8e1334364b4bbcae77749ff85, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.XR.Interaction.Toolkit::UnityEngine.XR.Interaction.Toolkit.Inputs.XRHandSkeletonPokeDisplacer
+  m_PokeInteractorObject: {fileID: 0}
+  m_PokeStrengthSnapThreshold: 0.01
+  m_SmoothingAmount: 16
+  m_FixedOffset: 0.005
+--- !u!114 &5791678476581410849
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1266271791174833126}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5b9cf54c47f40ee9c3eb30ea8eb89b9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.XR.Hands::UnityEngine.XR.Hands.XRHandTrackingEvents
+  m_Handedness: 1
+  m_UpdateType: 1
+  m_PoseUpdated:
+    m_PersistentCalls:
+      m_Calls: []
+  m_JointsUpdated:
+    m_PersistentCalls:
+      m_Calls: []
+  m_TrackingAcquired:
+    m_PersistentCalls:
+      m_Calls: []
+  m_TrackingLost:
+    m_PersistentCalls:
+      m_Calls: []
+  m_TrackingChanged:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!4 &4354794495719189374 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2394943207985432009, guid: 70373650d8906ce4ea4bec5618639ffd, type: 3}
+  m_PrefabInstance: {fileID: 2113273090122182327}
+  m_PrefabAsset: {fileID: 0}
