@@ -251,7 +251,7 @@ MonoBehaviour:
   m_Colliders:
   - {fileID: 1962109046812875544}
   m_InteractionLayers:
-    m_Bits: 1
+    m_Bits: 17
   m_DistanceCalculationMode: 1
   m_SelectMode: 0
   m_FocusMode: 1
