@@ -40,6 +40,9 @@ public class HandleRotation : MonoBehaviour
     [SerializeField] private GearRotationSettings[] gearChain;
     [SerializeField] private Vector3 gearLocalAxis = Vector3.up;
 
+    [Header("Animators")]
+    [SerializeField] private Animator LidAnimator;
+
     private IXRSelectInteractor currentInteractor;
     private Vector3 previousDirection;
 
@@ -80,6 +83,9 @@ public class HandleRotation : MonoBehaviour
     private void Update()
     {
         if (currentInteractor == null)
+            return;
+
+        if (currentInteractor == null || fullyWound)
             return;
 
         Transform controller = currentInteractor.GetAttachTransform(handleInteractable);
@@ -157,7 +163,13 @@ public class HandleRotation : MonoBehaviour
 
     private void OnFullyWound()
     {
-        Debug.Log("Box fully wound!");
+        currentInteractor = null;
+        handleInteractable.enabled = false;
+
+        if (LidAnimator != null)
+        {
+            LidAnimator.SetTrigger("OpenBox");
+        }
     }
 
     private void LateUpdate()
