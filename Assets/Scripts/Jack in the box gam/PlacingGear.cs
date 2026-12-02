@@ -12,6 +12,12 @@ public class PlacingGear : MonoBehaviour
 
     public bool IsOccupied { get; private set; }
 
+    public GearPlace Place => gearPlace;
+
+    [SerializeField] private LidScript lid;
+
+    public bool CanAcceptNow => !IsOccupied && (lid == null || lid.IsOpen);
+
     public Pose SnapPose
     {
         get
@@ -21,7 +27,20 @@ public class PlacingGear : MonoBehaviour
         }
     }
 
-    // Only the gear that belongs in this socket is accepted
+    private void Awake()
+    {
+        if (lid == null)
+            lid = FindAnyObjectByType<LidScript>();
+            
+        if (completedEvent == null)
+        {
+            Debug.LogError($"Socket '{name}' has no Completed Event assigned.", this);
+            return;
+        }
+
+        completedEvent.RegisterSocket((int)gearPlace, this);
+    }
+
     private bool Accepts(GearIdentity gear)
     {
         return gear != null && gear.GearId == gearPlace;
@@ -43,7 +62,7 @@ public class PlacingGear : MonoBehaviour
 
     public void ShowHover()
     {
-        if (!IsOccupied && hoverMaterial != null)
+        if (CanAcceptNow && hoverMaterial != null)
             hoverMaterial.SetHoverMaterial();
     }
 
@@ -61,8 +80,8 @@ public class PlacingGear : MonoBehaviour
 
         gear.transform.SetParent(transform, true);
 
-        // Only the correct gear can get here, so the socket is always correct
-        completedEvent.SetSocketState((int)gearPlace, true, true);
+        if (completedEvent != null)
+            completedEvent.SetSocketState((int)gearPlace, true, true);
     }
 
     public void Free()
@@ -72,6 +91,8 @@ public class PlacingGear : MonoBehaviour
 
         occupant = null;
         IsOccupied = false;
-        completedEvent.SetSocketState((int)gearPlace, false, false);
+
+        if (completedEvent != null)
+            completedEvent.SetSocketState((int)gearPlace, false, false);
     }
 }
