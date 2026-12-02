@@ -8720,9 +8720,29 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4454261336853616725, guid: cc071b9b6b464c40d8e1d5c4de32c892, type: 3}
+      propertyPath: debugCurl
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4454261336853616725, guid: cc071b9b6b464c40d8e1d5c4de32c892, type: 3}
+      propertyPath: invertCurl
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4454261336853616725, guid: cc071b9b6b464c40d8e1d5c4de32c892, type: 3}
       propertyPath: originOverride
       value: 
       objectReference: {fileID: 1218876812}
+    - target: {fileID: 4454261336853616725, guid: cc071b9b6b464c40d8e1d5c4de32c892, type: 3}
+      propertyPath: wristRotationOffset.x
+      value: -180
+      objectReference: {fileID: 0}
+    - target: {fileID: 4454261336853616725, guid: cc071b9b6b464c40d8e1d5c4de32c892, type: 3}
+      propertyPath: wristRotationOffset.y
+      value: -180
+      objectReference: {fileID: 0}
+    - target: {fileID: 4454261336853616725, guid: cc071b9b6b464c40d8e1d5c4de32c892, type: 3}
+      propertyPath: wristRotationOffset.z
+      value: -180
+      objectReference: {fileID: 0}
     - target: {fileID: 4454261336853616725, guid: cc071b9b6b464c40d8e1d5c4de32c892, type: 3}
       propertyPath: fingers.Array.data[2].bones.Array.size
       value: 4

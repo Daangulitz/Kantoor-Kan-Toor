@@ -14,20 +14,19 @@ public class AutoHandAnimator : MonoBehaviour
         public string name;
         [Tooltip("Bones that bend, from base to tip. No metacarpal, no tip or _end bone.")]
         public Transform[] bones;
-        [Tooltip("Works out the bend axis of every bone from the rest pose (recommended). Turn off to use Bend Axis below.")]
-        public bool useAutoAxis = true;
-        [Tooltip("Only used when Use Auto Axis is off. Local axis the bones bend around.")]
-        public Vector3 bendAxis = Vector3.right;
-        [Tooltip("1 or -1 to flip the bend direction of this finger.")]
-        public float bendSign = 1f;
-        [Tooltip("Max bend per joint in degrees (controller and debug mode).")]
-        public float maxAngle = 75f;
 
-        [HideInInspector] public Quaternion[] restRot;
-        [HideInInspector] public Vector3[] axes;
-        [HideInInspector] public int[] angleIndex;
-        [HideInInspector] public float[] share;
-        [HideInInspector] public float[] current;
+        [Tooltip("Tracked bend (sum of the joint angles, degrees) that counts as a full fist. Lower = the fist closes sooner.")]
+        public float trackedFullCurl = 230f;
+
+        [Tooltip("Only for 'Auto Fist (start point)': max bend per joint in degrees. X = first joint, Y = second, Z = third.")]
+        public Vector3 autoFistAngles = new Vector3(90f, 100f, 65f);
+
+        [HideInInspector] public Quaternion[] openRot;
+        [HideInInspector] public Quaternion[] closedRot;
+        [HideInInspector] public Vector3[] openPos;
+        [HideInInspector] public Vector3[] closedPos;
+
+        [System.NonSerialized] public float current;   // smoothed curl 0..1
     }
 
     [Header("Source")]
@@ -39,8 +38,10 @@ public class AutoHandAnimator : MonoBehaviour
     [SerializeField] private bool driveWristPose = true;
     [Tooltip("Wrist local axis that points towards the fingers (green arrow in the Scene view).")]
     [SerializeField] private Vector3 wristFingerAxis = Vector3.up;
-    [Tooltip("Wrist local axis that points OUT of the palm, the way the palm faces. Try Z, -Z, X, -X until the fingers curl into a fist.")]
+    [Tooltip("Wrist local axis that points OUT of the palm, the way the palm faces (blue arrow in the Scene view).")]
     [SerializeField] private Vector3 wristPalmAxis = Vector3.back;
+    [Tooltip("Flips the entire hand orientation (forward/backward & palm direction) if the model is facing the wrong way.")]
+    [SerializeField] private bool flipHandOrientation = false;
     [Tooltip("Offset in metres, in the space of the tracked hand.")]
     [SerializeField] private Vector3 wristPositionOffset = Vector3.zero;
     [Tooltip("Optional. Empty = the XR Origin in the scene is found automatically.")]
@@ -48,8 +49,18 @@ public class AutoHandAnimator : MonoBehaviour
 
     [Header("Fingers (only the bones that bend)")]
     [SerializeField] private Finger[] fingers = new Finger[5];
-    [Tooltip("Flips the curl of all fingers at once.")]
-    [SerializeField] private bool invertCurl = false;
+    [Tooltip("Also moves the bones between the open and the closed pose (needed if you moved bone positions).")]
+    [SerializeField] private bool blendPositions = true;
+    [Tooltip("Inverts the animation mapping (Open becomes Closed, Closed becomes Open).")]
+    [SerializeField] private bool invertPose = false;
+    [Tooltip("Flips the finger curl/bending direction so they curl toward the front (palm side) instead of the back.")]
+    [SerializeField] private bool flipFingerCurlDirection = false;
+
+    [Header("Auto fist (only a starting point)")]
+    [Tooltip("Tick this if 'Auto Fist' curls the fingers backwards, away from the palm.")]
+    [SerializeField] private bool flipAutoFistDirection = false;
+    [Tooltip("How far above the curled fingers the thumb rests, as a fraction of the hand length.")]
+    [Range(0f, 0.5f)] [SerializeField] private float thumbTuck = 0.1f;
 
     [Header("Controller mode")]
     [SerializeField] private InputActionReference gripAction;
@@ -57,8 +68,12 @@ public class AutoHandAnimator : MonoBehaviour
 
     [Header("Debug mode (works in the Editor, no headset needed)")]
     [Range(0f, 1f)] [SerializeField] private float debugCurl = 0f;
-    [Tooltip("Recalculates the axes every frame in Debug mode, so you can change the Wrist Palm Axis while playing.")]
-    [SerializeField] private bool liveTuneInDebug = true;
+
+    [Header("Hand tracking")]
+    [Tooltip("Scales the tracked bend. Below 1 = softer curl, above 1 = stronger curl.")]
+    [Range(0.5f, 1.5f)] [SerializeField] private float trackedCurlScale = 1f;
+    [Tooltip("Tracked bend (degrees) of a relaxed open hand. It is subtracted, so an open hand gives curl 0.")]
+    [SerializeField] private float trackedOpenAngle = 20f;
 
     [Header("Smoothing and visibility")]
     [SerializeField] private float smoothing = 20f;
@@ -83,9 +98,6 @@ public class AutoHandAnimator : MonoBehaviour
 
     private readonly Vector3[] pointBuf = new Vector3[5];
     private readonly float[] angleBuf = new float[3];
-    private readonly float[] curlBuf = new float[5];
-
-    // ---------------------------------------------------------------- setup
 
     void Reset() => EnsureFingerSlots();
     void OnValidate() => EnsureFingerSlots();
@@ -98,9 +110,21 @@ public class AutoHandAnimator : MonoBehaviour
         for (int i = 0; i < 5; i++)
         {
             if (fingers[i] == null)
-                fingers[i] = new Finger { maxAngle = i == 0 ? 45f : 75f };
+                fingers[i] = new Finger();
             fingers[i].name = FingerNames[i];
         }
+    }
+
+    [ContextMenu("Reset Fist Settings")]
+    public void ResetFistSettings()
+    {
+        EnsureFingerSlots();
+        for (int i = 0; i < 5; i++)
+        {
+            fingers[i].trackedFullCurl = i == 0 ? 100f : 230f;
+            fingers[i].autoFistAngles = i == 0 ? new Vector3(60f, 70f, 0f) : new Vector3(90f, 100f, 65f);
+        }
+        MarkDirty();
     }
 
     void Awake()
@@ -115,8 +139,8 @@ public class AutoHandAnimator : MonoBehaviour
             else Debug.LogWarning("[AutoHand] No XR Origin found, assign Origin Override.");
         }
 
-        if (AllBonesEmpty()) AutoFindBones();   // fallback if you did not assign anything
-        CacheRest();
+        if (AllBonesEmpty()) AutoFindBones();
+        EnsurePoses();
     }
 
     void OnEnable()
@@ -138,75 +162,276 @@ public class AutoHandAnimator : MonoBehaviour
         return true;
     }
 
-    // Stores the rest rotation of every bone and decides which tracked angle drives which bone
-    void CacheRest()
+    bool HasBones(Finger f) => f != null && f.bones != null && f.bones.Length > 0;
+
+    bool HasPose(Finger f, bool closed)
     {
-        for (int fi = 0; fi < fingers.Length; fi++)
+        if (!HasBones(f)) return false;
+        int n = f.bones.Length;
+        return closed
+            ? f.closedRot != null && f.closedPos != null && f.closedRot.Length == n && f.closedPos.Length == n
+            : f.openRot != null && f.openPos != null && f.openRot.Length == n && f.openPos.Length == n;
+    }
+
+    void Capture(Finger f, bool closed)
+    {
+        if (!HasBones(f)) return;
+        int n = f.bones.Length;
+        var rot = new Quaternion[n];
+        var pos = new Vector3[n];
+
+        for (int i = 0; i < n; i++)
+        {
+            Transform b = f.bones[i];
+            rot[i] = b != null ? b.localRotation : Quaternion.identity;
+            pos[i] = b != null ? b.localPosition : Vector3.zero;
+        }
+
+        if (closed) { f.closedRot = rot; f.closedPos = pos; }
+        else        { f.openRot = rot;   f.openPos = pos; }
+    }
+
+    void ApplyBlend(Finger f, float c)
+    {
+        if (!HasPose(f, false)) return;
+        bool closed = HasPose(f, true);
+        if (!closed) c = 0f;
+
+        if (invertPose) c = 1f - c;
+
+        for (int i = 0; i < f.bones.Length; i++)
+        {
+            Transform b = f.bones[i];
+            if (b == null) continue;
+
+            Rec(b);
+
+            Quaternion targetRot = closed ? Quaternion.Slerp(f.openRot[i], f.closedRot[i], c) : f.openRot[i];
+
+            if (flipFingerCurlDirection && closed && c > 0f)
+            {
+                Quaternion delta = Quaternion.Inverse(f.openRot[i]) * targetRot;
+                targetRot = f.openRot[i] * Quaternion.Inverse(delta);
+            }
+
+            b.localRotation = targetRot;
+
+            if (blendPositions)
+                b.localPosition = closed ? Vector3.Lerp(f.openPos[i], f.closedPos[i], c) : f.openPos[i];
+        }
+    }
+
+    void ApplyBlendAll(float c)
+    {
+        foreach (Finger f in fingers) ApplyBlend(f, c);
+    }
+
+    void EnsurePoses()
+    {
+        bool needOpen = false, needClosed = false;
+        foreach (Finger f in fingers)
+        {
+            if (!HasBones(f)) continue;
+            if (!HasPose(f, false)) needOpen = true;
+            if (!HasPose(f, true)) needClosed = true;
+        }
+
+        if (needOpen)
+        {
+            foreach (Finger f in fingers) Capture(f, false);
+        }
+        else ApplyBlendAll(0f);
+
+        if (needClosed)
+        {
+            ComputeAutoFist();
+            foreach (Finger f in fingers) Capture(f, true);
+            ApplyBlendAll(0f);
+        }
+    }
+
+    void Rec(Transform t)
+    {
+#if UNITY_EDITOR
+        if (!Application.isPlaying) UnityEditor.Undo.RecordObject(t, "Hand pose");
+#endif
+    }
+
+    void MarkDirty()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(this);
+        if (UnityEditor.PrefabUtility.IsPartOfPrefabInstance(this))
+            UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(this);
+#endif
+    }
+
+    [ContextMenu("1. Save Open Pose")]
+    public void SaveOpenPose()
+    {
+        EnsureFingerSlots();
+        foreach (Finger f in fingers) Capture(f, false);
+        MarkDirty();
+    }
+
+    [ContextMenu("2. Auto Fist (start point)")]
+    public void AutoFist()
+    {
+        EnsureFingerSlots();
+        foreach (Finger f in fingers)
+            if (HasBones(f) && !HasPose(f, false)) Capture(f, false);
+
+        ComputeAutoFist();
+        MarkDirty();
+    }
+
+    [ContextMenu("3. Save Closed Pose")]
+    public void SaveClosedPose()
+    {
+        EnsureFingerSlots();
+        foreach (Finger f in fingers) Capture(f, true);
+        MarkDirty();
+    }
+
+    [ContextMenu("Swap Open and Closed Poses")]
+    public void SwapOpenAndClosedPoses()
+    {
+        EnsureFingerSlots();
+        foreach (Finger f in fingers)
+        {
+            var tempRot = f.openRot;
+            var tempPos = f.openPos;
+            f.openRot = f.closedRot;
+            f.openPos = f.closedPos;
+            f.closedRot = tempRot;
+            f.closedPos = tempPos;
+        }
+        MarkDirty();
+    }
+
+    [ContextMenu("Show Open Pose")]
+    public void ShowOpenPose() => ApplyBlendAll(0f);
+
+    [ContextMenu("Show Closed Pose")]
+    public void ShowClosedPose() => ApplyBlendAll(1f);
+
+    void ComputeAutoFist()
+    {
+        if (wrist == null) return;
+
+        ApplyBlendAll(0f);
+        Vector3 palm = AutoPalmNormal();
+        int[] order = { 1, 2, 3, 4, 0 };
+
+        foreach (int fi in order)
         {
             Finger f = fingers[fi];
-            if (f == null || f.bones == null) continue;
+            if (!HasPose(f, false)) continue;
 
             int n = f.bones.Length;
-            int a = Chains[fi].Length - 2;               // number of tracked bend angles (thumb 2, fingers 3)
-
-            f.restRot = new Quaternion[n];
-            f.axes = new Vector3[n];
-            f.angleIndex = new int[n];
-            f.share = new float[n];
-            f.current = new float[n];
-            int[] counts = new int[a];
+            int slots = Chains[fi].Length - 2;
+            var slotOf = new int[n];
+            var counts = new int[slots];
 
             for (int i = 0; i < n; i++)
             {
-                f.restRot[i] = f.bones[i] != null ? f.bones[i].localRotation : Quaternion.identity;
-                f.angleIndex[i] = Mathf.Min(a - 1, i * a / n);
-                counts[f.angleIndex[i]]++;
+                slotOf[i] = Mathf.Min(slots - 1, i * slots / n);
+                counts[slotOf[i]]++;
             }
 
-            // If several bones share one tracked angle, they split it between them
-            for (int i = 0; i < n; i++)
-                f.share[i] = 1f / counts[f.angleIndex[i]];
-        }
+            if (fi == 0)
+            {
+                Vector3 target = ThumbTarget(palm);
+                for (int i = 0; i < n; i++)
+                {
+                    Transform b = f.bones[i];
+                    if (b == null) continue;
 
-        RecomputeAxes();
+                    Vector3 d = BoneDirection(f, i);
+                    Vector3 toTarget = target - b.position;
+                    if (toTarget.sqrMagnitude < 1e-8f) continue;
+                    toTarget.Normalize();
+
+                    Vector3 ax = Vector3.Cross(d, toTarget);
+                    if (ax.sqrMagnitude < 1e-8f) continue;
+
+                    float cap = SlotMax(f, slotOf[i]) / counts[slotOf[i]];
+                    float angle = Mathf.Min(Vector3.Angle(d, toTarget), cap);
+
+                    Rec(b);
+                    b.rotation = Quaternion.AngleAxis(angle, ax.normalized) * b.rotation;
+                }
+            }
+            else
+            {
+                var axis = new Vector3[n];
+                for (int i = 0; i < n; i++)
+                {
+                    Transform b = f.bones[i];
+                    if (b == null) continue;
+
+                    Vector3 wa = Vector3.Cross(BoneDirection(f, i), palm);
+                    axis[i] = wa.sqrMagnitude < 1e-6f ? Vector3.right : b.InverseTransformDirection(wa.normalized);
+                }
+
+                for (int i = 0; i < n; i++)
+                {
+                    Transform b = f.bones[i];
+                    if (b == null) continue;
+
+                    float angle = SlotMax(f, slotOf[i]) / counts[slotOf[i]];
+                    Rec(b);
+                    b.localRotation = f.openRot[i] * Quaternion.AngleAxis(angle, axis[i]);
+                }
+            }
+        }
     }
 
-    // Puts all bones back in the open rest pose and measures the bend axis of every bone there
-    void RecomputeAxes()
+    float SlotMax(Finger f, int slot) =>
+        slot == 0 ? f.autoFistAngles.x : slot == 1 ? f.autoFistAngles.y : f.autoFistAngles.z;
+
+    Transform BoneAt(int fi, int i)
     {
-        Vector3 palm = wrist != null
-            ? wrist.TransformDirection(wristPalmAxis).normalized
-            : Vector3.back;
-
-        foreach (Finger f in fingers)
-        {
-            if (f == null || f.bones == null || f.restRot == null) continue;
-            for (int i = 0; i < f.bones.Length; i++)
-                if (f.bones[i] != null) f.bones[i].localRotation = f.restRot[i];
-        }
-
-        foreach (Finger f in fingers)
-        {
-            if (f == null || f.bones == null || f.axes == null) continue;
-            for (int i = 0; i < f.bones.Length; i++)
-                f.axes[i] = ComputeAxis(f, i, palm);
-        }
+        Finger f = fingers[fi];
+        return f != null && f.bones != null && i < f.bones.Length ? f.bones[i] : null;
     }
 
-    // Curl axis = finger direction x palm direction, converted into the local space of the bone
-    Vector3 ComputeAxis(Finger f, int i, Vector3 palm)
+    Vector3 AutoPalmNormal()
     {
-        Transform b = f.bones[i];
-        if (b == null || !f.useAutoAxis) return f.bendAxis.normalized;
+        Vector3 hint = wrist.TransformDirection(wristPalmAxis).normalized;
+        Vector3 n = hint;
 
-        Vector3 d = BoneDirection(f, i);
-        Vector3 worldAxis = Vector3.Cross(d, palm);
-        if (worldAxis.sqrMagnitude < 1e-6f) return f.bendAxis.normalized;
+        Transform idx = BoneAt(1, 0), lit = BoneAt(4, 0);
+        if (idx != null && lit != null)
+        {
+            Vector3 c = Vector3.Cross(idx.position - wrist.position, lit.position - wrist.position);
+            if (c.sqrMagnitude > 1e-8f)
+            {
+                n = c.normalized;
+                if (Vector3.Dot(n, hint) < 0f) n = -n;
+            }
+        }
 
-        return b.InverseTransformDirection(worldAxis.normalized).normalized;
+        return flipAutoFistDirection ? -n : n;
     }
 
-    // Direction of a bone = towards the next bone in the list, or towards its own child (tip / _end bone)
+    Vector3 ThumbTarget(Vector3 palm)
+    {
+        Transform idxP = BoneAt(1, 1) != null ? BoneAt(1, 1) : BoneAt(1, 0);
+        Transform midP = BoneAt(2, 1) != null ? BoneAt(2, 1) : BoneAt(2, 0);
+
+        if (idxP == null || midP == null)
+        {
+            Transform t = BoneAt(0, 0);
+            return (t != null ? t.position : wrist.position) + palm * 0.05f;
+        }
+
+        Transform knuckle = BoneAt(2, 0);
+        float handLength = knuckle != null ? Vector3.Distance(wrist.position, knuckle.position) : 0.1f;
+
+        return (idxP.position + midP.position) * 0.5f + palm * handLength * thumbTuck;
+    }
+
     Vector3 BoneDirection(Finger f, int i)
     {
         Transform b = f.bones[i];
@@ -222,11 +447,10 @@ public class AutoHandAnimator : MonoBehaviour
         return d.normalized;
     }
 
-    // Right-click the component header > Auto Find Bones
     [ContextMenu("Auto Find Bones")]
     public void AutoFindBones()
     {
-        if (wrist == null) { Debug.LogWarning("[AutoHand] Assign the Wrist first."); return; }
+        if (wrist == null) return;
         EnsureFingerSlots();
 
         string[][] keys =
@@ -252,16 +476,27 @@ public class AutoHandAnimator : MonoBehaviour
 
             found.Sort((x, y) => Depth(x).CompareTo(Depth(y)));
             fingers[fi].bones = found.ToArray();
-
-            int expected = Chains[fi].Length - 2;
-            if (found.Count < expected)
-                Debug.LogWarning($"[AutoHand] {FingerNames[fi]}: found {found.Count} bones, expected at least {expected}. " +
-                                 "Rename the bones to include the finger name, or drag them in by hand.");
         }
 
-#if UNITY_EDITOR
-        UnityEditor.EditorUtility.SetDirty(this);
-#endif
+        MarkDirty();
+    }
+
+    [ContextMenu("Check Bones")]
+    public void CheckBones()
+    {
+        var skins = GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        for (int fi = 0; fi < fingers.Length; fi++)
+        {
+            Finger f = fingers[fi];
+            if (!HasBones(f)) continue;
+            foreach (Transform b in f.bones)
+            {
+                if (b == null) continue;
+                bool skinned = false;
+                foreach (var s in skins)
+                    if (System.Array.IndexOf(s.bones, b) >= 0) { skinned = true; break; }
+            }
+        }
     }
 
     int Depth(Transform t)
@@ -270,8 +505,6 @@ public class AutoHandAnimator : MonoBehaviour
         while (t != null && t != wrist) { t = t.parent; d++; }
         return d;
     }
-
-    // ---------------------------------------------------------------- update
 
     void LateUpdate()
     {
@@ -285,16 +518,16 @@ public class AutoHandAnimator : MonoBehaviour
                 SetVisible(true);
                 float grip = Read(gripAction);
                 float trigger = Read(triggerAction);
-                curlBuf[0] = grip; curlBuf[1] = trigger;
-                curlBuf[2] = grip; curlBuf[3] = grip; curlBuf[4] = grip;
-                ApplyCurls();
+                ApplyFinger(fingers[0], grip);
+                ApplyFinger(fingers[1], trigger);
+                ApplyFinger(fingers[2], grip);
+                ApplyFinger(fingers[3], grip);
+                ApplyFinger(fingers[4], grip);
                 break;
 
             case Mode.DebugSlider:
                 SetVisible(true);
-                if (liveTuneInDebug) RecomputeAxes();
-                for (int i = 0; i < 5; i++) curlBuf[i] = debugCurl;
-                ApplyCurls();
+                for (int i = 0; i < 5; i++) ApplyFinger(fingers[i], debugCurl);
                 break;
         }
     }
@@ -302,15 +535,12 @@ public class AutoHandAnimator : MonoBehaviour
     static float Read(InputActionReference r) =>
         r != null && r.action != null ? r.action.ReadValue<float>() : 0f;
 
-    void ApplyCurls()
+    void ApplyFinger(Finger f, float target)
     {
-        for (int i = 0; i < 5; i++)
-        {
-            Finger f = fingers[i];
-            int a = Chains[i].Length - 2;
-            for (int k = 0; k < a; k++) angleBuf[k] = curlBuf[i] * f.maxAngle;
-            ApplyFinger(f, angleBuf);
-        }
+        if (f == null) return;
+        float t = 1f - Mathf.Exp(-smoothing * Time.deltaTime);
+        f.current = Mathf.Lerp(f.current, Mathf.Clamp01(target), t);
+        ApplyBlend(f, f.current);
     }
 
     void UpdateTracked()
@@ -332,12 +562,23 @@ public class AutoHandAnimator : MonoBehaviour
 
         for (int i = 0; i < 5; i++)
         {
-            if (TrackedAngles(hand, Chains[i]) > 0)
-                ApplyFinger(fingers[i], angleBuf);
+            float c = TrackedCurl(hand, i);
+            if (c >= 0f) ApplyFinger(fingers[i], c);
         }
     }
 
-    // Bend angle at every joint of a finger chain
+    float TrackedCurl(XRHand hand, int fi)
+    {
+        int a = TrackedAngles(hand, Chains[fi]);
+        if (a <= 0) return -1f;
+
+        float sum = 0f;
+        for (int k = 0; k < a; k++) sum += angleBuf[k];
+
+        float full = Mathf.Max(trackedOpenAngle + 10f, fingers[fi].trackedFullCurl);
+        return Mathf.Clamp01((sum * trackedCurlScale - trackedOpenAngle) / (full - trackedOpenAngle));
+    }
+
     int TrackedAngles(XRHand hand, XRHandJointID[] chain)
     {
         int m = chain.Length;
@@ -350,29 +591,6 @@ public class AutoHandAnimator : MonoBehaviour
         return m - 2;
     }
 
-    void ApplyFinger(Finger f, float[] angles)
-    {
-        if (f == null || f.bones == null || f.restRot == null) return;
-
-        float t = 1f - Mathf.Exp(-smoothing * Time.deltaTime);
-        float sign = f.bendSign * (invertCurl ? -1f : 1f);
-
-        for (int i = 0; i < f.bones.Length; i++)
-        {
-            Transform b = f.bones[i];
-            if (b == null) continue;
-
-            Vector3 axis = (f.useAutoAxis && f.axes != null && f.axes.Length > i)
-                ? f.axes[i]
-                : f.bendAxis.normalized;
-
-            float target = angles[f.angleIndex[i]] * f.share[i] * sign;
-            f.current[i] = Mathf.Lerp(f.current[i], target, t);
-            b.localRotation = f.restRot[i] * Quaternion.AngleAxis(f.current[i], axis);
-        }
-    }
-
-    // Puts the wrist bone on the tracked wrist, using only the model's two wrist axes
     void PlaceWrist(XRHand hand)
     {
         if (wrist == null) return;
@@ -385,6 +603,13 @@ public class AutoHandAnimator : MonoBehaviour
         Vector3 forward = (mid - w).normalized;
         Vector3 across = Vector3.Cross(idx - w, lit - w);
         Vector3 palmOut = (handedness == Handedness.Left ? across : -across).normalized;
+
+        if (flipHandOrientation)
+        {
+            forward = -forward;
+            palmOut = -palmOut;
+        }
+
         if (forward.sqrMagnitude < 1e-6f || palmOut.sqrMagnitude < 1e-6f) return;
 
         Quaternion tracked = Quaternion.LookRotation(forward, palmOut);
@@ -411,7 +636,6 @@ public class AutoHandAnimator : MonoBehaviour
             if (r != null) r.enabled = visible;
     }
 
-    // Select the object: green arrow = towards the fingers, blue arrow = out of the palm
     void OnDrawGizmosSelected()
     {
         if (wrist == null) return;
