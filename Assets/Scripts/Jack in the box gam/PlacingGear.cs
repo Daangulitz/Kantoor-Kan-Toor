@@ -21,17 +21,23 @@ public class PlacingGear : MonoBehaviour
         }
     }
 
+    // Only the gear that belongs in this socket is accepted
+    private bool Accepts(GearIdentity gear)
+    {
+        return gear != null && gear.GearId == gearPlace;
+    }
+
     private void OnTriggerEnter(Collider other)
     {
         GearIdentity gear = other.GetComponentInParent<GearIdentity>();
-        if (gear != null)
+        if (Accepts(gear))
             gear.AddSocketInRange(this);
     }
 
     private void OnTriggerExit(Collider other)
     {
         GearIdentity gear = other.GetComponentInParent<GearIdentity>();
-        if (gear != null)
+        if (Accepts(gear))
             gear.RemoveSocketInRange(this);
     }
 
@@ -53,15 +59,14 @@ public class PlacingGear : MonoBehaviour
         IsOccupied = true;
         HideHover();
 
-        // The gear is already at the snap pose; parenting keeps it exactly there
         gear.transform.SetParent(transform, true);
 
-        completedEvent.SetSocketState((int)gearPlace, true, gear.GearId == gearPlace);
+        // Only the correct gear can get here, so the socket is always correct
+        completedEvent.SetSocketState((int)gearPlace, true, true);
     }
 
     public void Free()
     {
-        // Normally XRI has already unparented the gear when it was grabbed; this is the safety net
         if (occupant != null && occupant.transform.parent == transform)
             occupant.transform.SetParent(occupant.HomeParent, true);
 
