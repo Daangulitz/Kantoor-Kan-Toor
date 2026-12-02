@@ -42,6 +42,7 @@ public class HandleRotation : MonoBehaviour
 
     [Header("Animators")]
     [SerializeField] private Animator LidAnimator;
+    [SerializeField] private Animator dollPart;
 
     private IXRSelectInteractor currentInteractor;
     private Vector3 previousDirection;
@@ -169,6 +170,7 @@ public class HandleRotation : MonoBehaviour
         if (LidAnimator != null)
         {
             LidAnimator.SetTrigger("OpenBox");
+            dollPart.SetTrigger("HeadOut");
         }
     }
 
