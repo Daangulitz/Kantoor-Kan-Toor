@@ -10,6 +10,11 @@ public class PoseCodeGenerator : MonoBehaviour
 
     [SerializeField] private TextMeshProUGUI CodeText;
 
+    [Header("Finish Puzzle Settings")]
+    [SerializeField] private GameObject[] dollparts;
+    [SerializeField] private Transform[] dollpartPositions;
+
+    private bool puzzleCompleted = false;
 
     private void Start()
     {
@@ -43,9 +48,13 @@ public class PoseCodeGenerator : MonoBehaviour
             }
         }
 
-        if (poseMatch.All(match => match))
+        if (poseMatch.All(match => match) && !puzzleCompleted)
         {
-            Debug.Log("ello");
+            puzzleCompleted = true;
+            foreach (GameObject part in dollparts)
+            {
+                Instantiate(part, dollpartPositions[0].position, Quaternion.identity);
+            }
         }
     }
 }
