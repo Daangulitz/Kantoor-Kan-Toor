@@ -2,8 +2,8 @@ using UnityEngine;
 
 public class GameTimer : MonoBehaviour
 {
-    [SerializeField] private float timer;
-    [SerializeField] private float maxTime;
+    [SerializeField] public float timer;
+    [SerializeField] public float maxTime;
     [SerializeField] private Animator animator;
     [SerializeField] private GameObject jumpscareDoll;
 
