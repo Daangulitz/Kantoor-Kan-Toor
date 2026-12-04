@@ -171,7 +171,7 @@ public class HandleRotation : MonoBehaviour
         // Smooth the speed so the sound doesn't jitter with every small hand movement
         smoothedSpeed = Mathf.Lerp(smoothedSpeed, degreesPerSecond, 1f - Mathf.Exp(-SpeedSmoothing * Time.deltaTime));
 
-        bool moving = smoothedSpeed > MinSpeedForSound;
+        bool moving = smoothedSpeed > MinSpeedForSound && completedEvent.AllGearsPlaced;
 
         float reference = maxDegreesPerSecond > 0f ? maxDegreesPerSecond : FallbackReferenceSpeed;
         float t = Mathf.Clamp01(smoothedSpeed / reference);
