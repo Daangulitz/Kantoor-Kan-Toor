@@ -40,6 +40,18 @@ public class GearIdentity : MonoBehaviour
         grab.selectExited.RemoveListener(OnReleased);
     }
 
+    private void Update()
+    {
+        if (!grab.isSelected)
+            return;
+
+        foreach (PlacingGear socket in socketsInRange)
+        {
+            if (socket.CanAcceptNow) socket.ShowHover();
+            else socket.HideHover();
+        }
+    }
+
     // Called by the sockets
     public void AddSocketInRange(PlacingGear socket)
     {
@@ -67,12 +79,13 @@ public class GearIdentity : MonoBehaviour
             settleRoutine = null;
         }
 
-        if (placedSocket != null)
-        {
-            placedSocket.Free();
-            placedSocket = null;
-            rb.isKinematic = false;
-        }
+    if (placedSocket != null)
+    {
+        PlacingGear socket = placedSocket;
+        placedSocket = null;
+        rb.isKinematic = false;
+        socket.Free();
+    }
 
         foreach (PlacingGear socket in socketsInRange)
             socket.ShowHover();
@@ -99,19 +112,10 @@ public class GearIdentity : MonoBehaviour
 
         if (target != null)
         {
-            placedSocket = target;
-
-            rb.isKinematic = true;
-            rb.useGravity = false;
-
-            Pose pose = target.SnapPose;
-            transform.SetPositionAndRotation(pose.position, pose.rotation);
-
-            target.Occupy(this);
+            PlaceInSocket(target);
         }
         else
         {
-            // Dropped somewhere else: back to its normal parent, and make sure XRI didn't leave it frozen
             transform.SetParent(HomeParent, true);
             rb.isKinematic = false;
             rb.useGravity = true;
@@ -125,7 +129,7 @@ public class GearIdentity : MonoBehaviour
 
         foreach (PlacingGear socket in socketsInRange)
         {
-            if (socket.IsOccupied)
+            if (!socket.CanAcceptNow)
                 continue;
 
             float d = (socket.transform.position - transform.position).sqrMagnitude;
@@ -137,5 +141,27 @@ public class GearIdentity : MonoBehaviour
         }
 
         return best;
+    }
+
+    public void PlaceInSocket(PlacingGear target)
+    {
+        if (placedSocket == target && target.IsOccupied)
+            return;
+
+        if (placedSocket != null)
+            placedSocket.Free();
+
+        if (!socketsInRange.Contains(target))
+            socketsInRange.Add(target);
+
+        placedSocket = target;
+
+        rb.isKinematic = true;
+        rb.useGravity = false;
+
+        Pose pose = target.SnapPose;
+        transform.SetPositionAndRotation(pose.position, pose.rotation);
+
+        target.Occupy(this);
     }
 }
