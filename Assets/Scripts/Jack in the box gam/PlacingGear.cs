@@ -12,6 +12,12 @@ public class PlacingGear : MonoBehaviour
 
     public bool IsOccupied { get; private set; }
 
+    public GearPlace Place => gearPlace;
+
+    [SerializeField] private LidScript lid;
+
+    public bool CanAcceptNow => !IsOccupied && (lid == null || lid.IsOpen);
+
     public Pose SnapPose
     {
         get
@@ -21,23 +27,42 @@ public class PlacingGear : MonoBehaviour
         }
     }
 
+    private void Awake()
+    {
+        if (lid == null)
+            lid = FindAnyObjectByType<LidScript>();
+            
+        if (completedEvent == null)
+        {
+            Debug.LogError($"Socket '{name}' has no Completed Event assigned.", this);
+            return;
+        }
+
+        completedEvent.RegisterSocket((int)gearPlace, this);
+    }
+
+    private bool Accepts(GearIdentity gear)
+    {
+        return gear != null && gear.GearId == gearPlace;
+    }
+
     private void OnTriggerEnter(Collider other)
     {
         GearIdentity gear = other.GetComponentInParent<GearIdentity>();
-        if (gear != null)
+        if (Accepts(gear))
             gear.AddSocketInRange(this);
     }
 
     private void OnTriggerExit(Collider other)
     {
         GearIdentity gear = other.GetComponentInParent<GearIdentity>();
-        if (gear != null)
+        if (Accepts(gear))
             gear.RemoveSocketInRange(this);
     }
 
     public void ShowHover()
     {
-        if (!IsOccupied && hoverMaterial != null)
+        if (CanAcceptNow && hoverMaterial != null)
             hoverMaterial.SetHoverMaterial();
     }
 
@@ -53,20 +78,21 @@ public class PlacingGear : MonoBehaviour
         IsOccupied = true;
         HideHover();
 
-        // The gear is already at the snap pose; parenting keeps it exactly there
         gear.transform.SetParent(transform, true);
 
-        completedEvent.SetSocketState((int)gearPlace, true, gear.GearId == gearPlace);
+        if (completedEvent != null)
+            completedEvent.SetSocketState((int)gearPlace, true, true);
     }
 
     public void Free()
     {
-        // Normally XRI has already unparented the gear when it was grabbed; this is the safety net
         if (occupant != null && occupant.transform.parent == transform)
             occupant.transform.SetParent(occupant.HomeParent, true);
 
         occupant = null;
         IsOccupied = false;
-        completedEvent.SetSocketState((int)gearPlace, false, false);
+
+        if (completedEvent != null)
+            completedEvent.SetSocketState((int)gearPlace, false, false);
     }
 }
