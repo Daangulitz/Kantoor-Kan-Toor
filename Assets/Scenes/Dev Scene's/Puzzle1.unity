@@ -3561,11 +3561,22 @@ MonoBehaviour:
     m_Bits: 8
   lazerSize: 5
   triggerAction: {fileID: 1120369429361536294, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  beam: {fileID: 342812753}
-  hitMarker: {fileID: 2381812816187489926, guid: f2f8c9b818345b0d1baeb9525052c889, type: 3}
+  beamPrefabs: []
+  hitPrefabs: []
+  muzzlePrefabs: []
+  beamPoint: {fileID: 0}
+  beamPositionOffset: {x: 0, y: 0, z: 0}
+  beamRotationOffset: {x: 0, y: 0, z: 0}
+  muzzlePoint: {fileID: 0}
+  muzzlePositionOffset: {x: 0, y: 0, z: 0}
+  muzzleRotationOffset: {x: 0, y: 0, z: 0}
+  hitSurfaceOffset: 0.005
+  hitPositionOffset: {x: 0, y: 0, z: 0}
+  beamThickness: 0.01
+  maxVisualLength: 10
+  particlesPerMeter: 80
   missColor: {r: 0, g: 1, b: 0, a: 1}
   hitColor: {r: 1, g: 0, b: 0, a: 1}
-  beamWidth: 0.02
   SplineLineRenderer: {fileID: 803651477}
   splineSegments: {fileID: 803651474}
 --- !u!114 &342812755
@@ -4324,7 +4335,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TriggerClock
   animator: {fileID: 1142585120}
   gameTimer: {fileID: 1514313558}
-  clockInterval: 15
+  clockInterval: 60
   clockSound: {fileID: 1142585121}
 --- !u!1 &427263312
 GameObject:
@@ -11586,7 +11597,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameTimer
   timer: 0
-  maxTime: 60
+  maxTime: 600
   animator: {fileID: 1238063826}
   jumpscareDoll: {fileID: 1238063825}
 --- !u!1 &1523495365
