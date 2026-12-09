@@ -161,7 +161,7 @@ public class LazerGun : MonoBehaviour
         if (!finished && SegmentCount >= maxSegments)
         {
             finished = true;
-            if (SplineLineRenderer != null) SplineLineRenderer.enabled = false;
+            if (SplineLineRenderer != null) SplineLineRenderer.enabled = true;   // show the original full line again
             dollGameObjects?.ShowObjects();
         }
 
