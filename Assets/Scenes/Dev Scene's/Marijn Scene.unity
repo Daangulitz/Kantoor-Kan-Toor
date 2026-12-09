@@ -2021,7 +2021,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4194870435687237586, guid: a53adc9b4838676c29bbd13fd0c94887, type: 3}
       propertyPath: placeOnStart
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7367727763433212322, guid: a53adc9b4838676c29bbd13fd0c94887, type: 3}
       propertyPath: m_Name
