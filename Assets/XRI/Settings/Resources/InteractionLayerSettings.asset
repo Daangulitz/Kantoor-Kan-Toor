@@ -17,13 +17,13 @@ MonoBehaviour:
   - Puzzle3Doll
   - Puzzle3DollChains
   - gear
+  - LeftArm
+  - RightArm
+  - LeftLeg
+  - RightLeg
+  - Head
   - PuzzleDoll2
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  - KeyCard
   - 
   - 
   - 
