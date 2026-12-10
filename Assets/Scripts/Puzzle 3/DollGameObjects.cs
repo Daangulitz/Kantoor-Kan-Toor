@@ -5,6 +5,8 @@ public class DollGameObjects : MonoBehaviour
 {
     [SerializeField] private GameObject HeadObject;
     [SerializeField] private XRGrabInteractable grabableObject;
+
+    [SerializeField] private Rigidbody headRigidbody;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake()
     {
@@ -16,5 +18,6 @@ public class DollGameObjects : MonoBehaviour
     {
         HeadObject.transform.parent = null;
         grabableObject.enabled = true;
+        headRigidbody.isKinematic = false;
     }
 }
