@@ -99,16 +99,6 @@ public class LazerGun : MonoBehaviour
 
             ParticleSystem ps = Instantiate(prefab, BeamParent);
 
-            var main = ps.main;
-            main.loop = true;
-            main.playOnAwake = false;
-            main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            main.startSpeed = 0f;
-
-            var shape = ps.shape;
-            shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Box;
-
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             beamLayers.Add(ps);
         }
@@ -208,7 +198,6 @@ public class LazerGun : MonoBehaviour
             SetHitEffects(false, Vector3.zero, Vector3.up);
         }
 
-        UpdateBeam(Mathf.Min(length, maxVisualLength), color);
     }
 
     public void Grabbed()
@@ -223,25 +212,6 @@ public class LazerGun : MonoBehaviour
         lastSegment = null;
     }
 
-    void UpdateBeam(float length, Color color)
-    {
-        foreach (var ps in beamLayers)
-        {
-            if (ps == null) continue;
-
-            // Stretch the emission box along the beam
-            var shape = ps.shape;
-            shape.scale = new Vector3(beamThickness, beamThickness, length);
-            shape.position = new Vector3(0f, 0f, length * 0.5f);
-
-            // Same density no matter how long the beam is
-            var emission = ps.emission;
-            emission.rateOverTime = particlesPerMeter * length;
-
-            var main = ps.main;
-            main.startColor = color;
-        }
-    }
 
     void StopEffects()
     {
