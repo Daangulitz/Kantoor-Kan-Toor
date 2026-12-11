@@ -31,7 +31,7 @@ public class DollSnapPoints : MonoBehaviour
             }
         }
 
-        if(CounterForSpline == 2)
+        if(CounterForSpline == 1)
         {
             HartSpline.SetActive(true);
         }
