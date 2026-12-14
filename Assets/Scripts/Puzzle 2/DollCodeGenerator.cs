@@ -8,6 +8,12 @@ public class DollCodeGenerator : MonoBehaviour
     [SerializeField] private GameObject[] sockets;
     [SerializeField] private bool[] socketCollorMatches;
     [SerializeField] private TextMeshProUGUI CodeText;
+
+    [Header("Finish Puzzle Settings")]
+    [SerializeField] private GameObject[] dollparts;
+    [SerializeField] private Transform[] dollpartPositions;
+
+    private bool puzzleCompleted = false;
     private void Start()
     {
         ShuffleCode(dollOrder);
@@ -44,14 +50,21 @@ public class DollCodeGenerator : MonoBehaviour
             }
         }
 
-        if (socketCollorMatches.All(match => match))
+        if (socketCollorMatches.All(match => match) && !puzzleCompleted)
         {
+            puzzleCompleted = true;
+        
             FinishPuzzle();
         }
     }
+    
 
     private void FinishPuzzle()
     {
-        Debug.Log("yayayayaya you did it UwU proud of you my boy");
+        foreach (GameObject part in dollparts)
+        {
+            Instantiate(part, dollpartPositions[0].position, Quaternion.identity);
+        }
+       
     }
 }
