@@ -6,6 +6,7 @@ using static UnityEngine.Rendering.GPUSort;
 public class DollAssembleCounter : MonoBehaviour
 {
     [SerializeField] private int assembleCount = 0;
+    [SerializeField] private AudioSource attachAudio;
 
     private void Update()
     {
@@ -25,6 +26,8 @@ public class DollAssembleCounter : MonoBehaviour
             return;
 
         GameObject enteredObject = args.interactableObject.transform.gameObject;
+
+        attachAudio.Play();
 
         if (enteredObject.CompareTag("DollPiece"))
         {

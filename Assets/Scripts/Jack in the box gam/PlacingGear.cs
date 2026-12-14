@@ -5,6 +5,7 @@ public class PlacingGear : MonoBehaviour
     [SerializeField] private HoverMaterial hoverMaterial;
     [SerializeField] private CompletedEvent completedEvent;
     [SerializeField] private GearPlace gearPlace; // which gear belongs in THIS socket
+    [SerializeField] private AudioSource cogAudio;
 
     public enum GearPlace { Gearplace1, Gearplace2, Gearplace3, Gearplace4, Gearplace5, Gearplace6 }
 
@@ -44,6 +45,7 @@ public class PlacingGear : MonoBehaviour
     private bool Accepts(GearIdentity gear)
     {
         return gear != null && gear.GearId == gearPlace;
+        cogAudio.Play();
     }
 
     private void OnTriggerEnter(Collider other)
