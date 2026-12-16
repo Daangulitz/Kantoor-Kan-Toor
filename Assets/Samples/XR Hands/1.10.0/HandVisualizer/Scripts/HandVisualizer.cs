@@ -1,24 +1,51 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine.Serialization;
+#if UNITY_6000_5_OR_NEWER
+using Unity.Scripting.LifecycleManagement;
+#endif
 
 namespace UnityEngine.XR.Hands.Samples.VisualizerSample
 {
+    // Hand rig setups can differ between platforms. In these cases, the HandVisualizer supports displaying unique hands on a per-platform basis.
+    // If you would like to customize the hand meshes that are displayed by the HandVisualizer, based on the platform you are using,
+    // you will need to replace the rigged hand mesh references assigned to the corresponding fields for that platform.
+    // For Meta Quest devices, assign your rigged hand meshes to the "m_MetaQuestLeftHandMesh" & "m_MetaQuestRightHandMesh" fields.
+    // For Android XR devices, assign your rigged hand meshes to the "m_AndroidXRLeftHandMesh" & "m_AndroidXRRightHandMesh" fields.
+    // The rigged hand meshes that are assigned for a given platform will be displayed when that platform is detected,
+    // and any other rigged hand meshes assigned for other undetected platforms will not be displayed.
+
     /// <summary>
-    /// This component visualizes the hand joints and mesh for the left and right hands,
-    /// supporting both default sample models and custom imported 3D hand rigs.
+    /// This component visualizes the hand joints and mesh for the left and right hands.
     /// </summary>
+#if UNITY_6000_5_OR_NEWER
+    [NoAutoStaticsCleanup]
+#endif
     public class HandVisualizer : MonoBehaviour
     {
+        /// <summary>
+        /// The type of velocity to visualize.
+        /// </summary>
         public enum VelocityType
         {
+            /// <summary>
+            /// Visualize the linear velocity of the joint.
+            /// </summary>
             Linear,
+
+            /// <summary>
+            /// Visualize the angular velocity of the joint.
+            /// </summary>
             Angular,
+
+            /// <summary>
+            /// Do not visualize velocity.
+            /// </summary>
             None,
         }
 
         [SerializeField]
-        [Tooltip("If this is enabled, this component will enable the Input System internal feature flag 'USE_OPTIMIZED_CONTROLS'.")]
+        [Tooltip("If this is enabled, this component will enable the Input System internal feature flag 'USE_OPTIMIZED_CONTROLS'. You must have at least version 1.5.0 of the Input System and have its backend enabled for this to take effect.")]
         bool m_UseOptimizedControls;
 
         [SerializeField, FormerlySerializedAs("m_LeftHandMesh")]
@@ -30,15 +57,18 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
         GameObject m_MetaQuestRightHandMesh;
 
         [SerializeField]
-        [Tooltip("References either a prefab or a GameObject in the scene that will be used to visualize the left hand on Android XR devices.")]
+        [Tooltip("References either a prefab or a GameObject in the scene that will be used to visualize the left hand on Android XR devices." +
+                 "<br><br><b>Instructions for how to setup and use these meshes can be found at the top of the <b>HandVisualizer.cs class</b>")]
         GameObject m_AndroidXRLeftHandMesh;
 
         [SerializeField]
-        [Tooltip("References either a prefab or a GameObject in the scene that will be used to visualize the right hand on Android XR devices.")]
+        [Tooltip("References either a prefab or a GameObject in the scene that will be used to visualize the right hand on Android XR devices." +
+                 "<br><br><b>Instructions for how to setup and use these meshes can be found at the top of the <b>HandVisualizer.cs class</b>")]
         GameObject m_AndroidXRRightHandMesh;
 
         [SerializeField]
-        [Tooltip("(Optional) If this is set, the hand meshes will be assigned this material.")]
+        [Tooltip("(Optional) If this is set, the hand meshes will be assigned this material." +
+                 "<br><br>Note: If there is more than one material on the mesh, all materials will be replaced by this single material.")]
         Material m_HandMeshMaterial;
 
         [SerializeField]
@@ -46,6 +76,9 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
         bool m_DrawMeshes;
         bool m_PreviousDrawMeshes;
 
+        /// <summary>
+        /// Tells the Hand Visualizer to draw the meshes for the hands.
+        /// </summary>
         public bool drawMeshes
         {
             get => m_DrawMeshes;
@@ -61,6 +94,9 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
         bool m_DebugDrawJoints;
         bool m_PreviousDebugDrawJoints;
 
+        /// <summary>
+        /// Tells the Hand Visualizer to draw the debug joints for the hands.
+        /// </summary>
         public bool debugDrawJoints
         {
             get => m_DebugDrawJoints;
@@ -76,6 +112,9 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
         VelocityType m_VelocityType;
         VelocityType m_PreviousVelocityType;
 
+        /// <summary>
+        /// The type of velocity to visualize.
+        /// </summary>
         public VelocityType velocityType
         {
             get => m_VelocityType;
@@ -83,7 +122,10 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
         }
 
         XRHandSubsystem m_Subsystem;
-        public XRHandSubsystem subsystem => m_Subsystem;
+        public XRHandSubsystem subsystem
+        {
+            get => m_Subsystem;
+        }
 
         HandGameObjects m_LeftHandGameObjects;
         HandGameObjects m_RightHandGameObjects;
@@ -94,14 +136,20 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
 
         static readonly List<XRHandSubsystem> s_SubsystemsReuse = new List<XRHandSubsystem>();
 
+        /// <summary>
+        /// See <see cref="MonoBehaviour"/>.
+        /// </summary>
         protected void Awake()
         {
 #if ENABLE_INPUT_SYSTEM
             if (m_UseOptimizedControls)
                 InputSystem.InputSystem.settings.SetInternalFeatureFlag("USE_OPTIMIZED_CONTROLS", true);
-#endif
+#endif // ENABLE_INPUT_SYSTEM
         }
 
+        /// <summary>
+        /// See <see cref="MonoBehaviour"/>.
+        /// </summary>
         protected void OnEnable()
         {
             if (m_Subsystem == null)
@@ -111,6 +159,9 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
             UpdateRenderingVisibility(m_RightHandGameObjects, m_Subsystem.rightHand.isTracked);
         }
 
+        /// <summary>
+        /// See <see cref="MonoBehaviour"/>.
+        /// </summary>
         protected void OnDisable()
         {
             if (m_Subsystem != null)
@@ -125,15 +176,27 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
             UpdateRenderingVisibility(m_RightHandGameObjects, false);
         }
 
+        /// <summary>
+        /// See <see cref="MonoBehaviour"/>.
+        /// </summary>
         protected void OnDestroy()
         {
-            m_LeftHandGameObjects?.OnDestroy();
-            m_LeftHandGameObjects = null;
+            if (m_LeftHandGameObjects != null)
+            {
+                m_LeftHandGameObjects.OnDestroy();
+                m_LeftHandGameObjects = null;
+            }
 
-            m_RightHandGameObjects?.OnDestroy();
-            m_RightHandGameObjects = null;
+            if (m_RightHandGameObjects != null)
+            {
+                m_RightHandGameObjects.OnDestroy();
+                m_RightHandGameObjects = null;
+            }
         }
 
+        /// <summary>
+        /// See <see cref="MonoBehaviour"/>.
+        /// </summary>
         protected void Update()
         {
             if (m_Subsystem != null && m_Subsystem.running)
@@ -168,7 +231,7 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
                 selectedRightHandMesh = m_MetaQuestRightHandMesh;
             }
 
-            if (m_LeftHandGameObjects == null && selectedLeftHandMesh != null)
+            if (m_LeftHandGameObjects == null)
             {
                 m_LeftHandGameObjects = new HandGameObjects(
                     Handedness.Left,
@@ -179,7 +242,7 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
                     m_VelocityPrefab);
             }
 
-            if (m_RightHandGameObjects == null && selectedRightHandMesh != null)
+            if (m_RightHandGameObjects == null)
             {
                 m_RightHandGameObjects = new HandGameObjects(
                     Handedness.Right,
@@ -209,7 +272,8 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
             m_Subsystem.trackingLost += OnTrackingLost;
             m_Subsystem.updatedHands += OnUpdatedHands;
 
-            subsystemSubscribed?.Invoke(m_Subsystem);
+            if (subsystemSubscribed != null)
+                subsystemSubscribed.Invoke(m_Subsystem);
         }
 
         void UnsubscribeHandSubsystem()
@@ -217,7 +281,8 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
             if (m_Subsystem == null)
                 return;
 
-            subsystemUnsubscribed?.Invoke(m_Subsystem);
+            if (subsystemUnsubscribed != null)
+                subsystemUnsubscribed.Invoke(m_Subsystem);
 
             m_Subsystem.trackingAcquired -= OnTrackingAcquired;
             m_Subsystem.trackingLost -= OnTrackingLost;
@@ -241,6 +306,7 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
                 case Handedness.Left:
                     UpdateRenderingVisibility(m_LeftHandGameObjects, true);
                     break;
+
                 case Handedness.Right:
                     UpdateRenderingVisibility(m_RightHandGameObjects, true);
                     break;
@@ -254,6 +320,7 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
                 case Handedness.Left:
                     UpdateRenderingVisibility(m_LeftHandGameObjects, false);
                     break;
+
                 case Handedness.Right:
                     UpdateRenderingVisibility(m_RightHandGameObjects, false);
                     break;
@@ -262,6 +329,9 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
 
         void OnUpdatedHands(XRHandSubsystem subsystem, XRHandSubsystem.UpdateSuccessFlags updateSuccessFlags, XRHandSubsystem.UpdateType updateType)
         {
+            // We have no game logic depending on the Transforms, so early out here
+            // (add game logic before this return here, directly querying from
+            // subsystem.leftHand and subsystem.rightHand using GetJoint on each hand)
             m_CombinedSuccessFlags |= updateSuccessFlags;
             if (updateType == XRHandSubsystem.UpdateType.Dynamic)
                 return;
@@ -271,47 +341,45 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
 
             if (m_PreviousDrawMeshes != m_DrawMeshes)
             {
-                m_LeftHandGameObjects?.ToggleDrawMesh(m_DrawMeshes);
-                m_RightHandGameObjects?.ToggleDrawMesh(m_DrawMeshes);
+                m_LeftHandGameObjects.ToggleDrawMesh(m_DrawMeshes);
+                m_RightHandGameObjects.ToggleDrawMesh(m_DrawMeshes);
                 m_PreviousDrawMeshes = m_DrawMeshes;
             }
 
             if (m_PreviousDebugDrawJoints != m_DebugDrawJoints)
             {
-                m_LeftHandGameObjects?.ToggleDebugDrawJoints(m_DebugDrawJoints && leftHandTracked);
-                m_RightHandGameObjects?.ToggleDebugDrawJoints(m_DebugDrawJoints && rightHandTracked);
+                m_LeftHandGameObjects.ToggleDebugDrawJoints(m_DebugDrawJoints && leftHandTracked);
+                m_RightHandGameObjects.ToggleDebugDrawJoints(m_DebugDrawJoints && rightHandTracked);
                 m_PreviousDebugDrawJoints = m_DebugDrawJoints;
             }
 
             if (m_PreviousVelocityType != m_VelocityType)
             {
-                m_LeftHandGameObjects?.SetVelocityType(leftHandTracked ? m_VelocityType : VelocityType.None);
-                m_RightHandGameObjects?.SetVelocityType(rightHandTracked ? m_VelocityType : VelocityType.None);
+                m_LeftHandGameObjects.SetVelocityType(leftHandTracked ? m_VelocityType : VelocityType.None);
+                m_RightHandGameObjects.SetVelocityType(rightHandTracked ? m_VelocityType : VelocityType.None);
                 m_PreviousVelocityType = m_VelocityType;
             }
 
-            if (m_LeftHandGameObjects != null)
-            {
-                m_LeftHandGameObjects.UpdateJoints(
-                    subsystem.leftHand,
-                    (m_CombinedSuccessFlags & XRHandSubsystem.UpdateSuccessFlags.LeftHandJoints) != 0,
-                    m_DebugDrawJoints,
-                    m_VelocityType);
-            }
+            m_LeftHandGameObjects.UpdateJoints(
+                subsystem.leftHand,
+                (m_CombinedSuccessFlags & XRHandSubsystem.UpdateSuccessFlags.LeftHandJoints) != 0,
+                m_DebugDrawJoints,
+                m_VelocityType);
 
-            if (m_RightHandGameObjects != null)
-            {
-                m_RightHandGameObjects.UpdateJoints(
-                    subsystem.rightHand,
-                    (m_CombinedSuccessFlags & XRHandSubsystem.UpdateSuccessFlags.RightHandJoints) != 0,
-                    m_DebugDrawJoints,
-                    m_VelocityType);
-            }
+            m_RightHandGameObjects.UpdateJoints(
+                subsystem.rightHand,
+                (m_CombinedSuccessFlags & XRHandSubsystem.UpdateSuccessFlags.RightHandJoints) != 0,
+                m_DebugDrawJoints,
+                m_VelocityType);
 
+            // Reset the combined flags after the BeforeRender phase
             if (updateType == XRHandSubsystem.UpdateType.BeforeRender)
                 m_CombinedSuccessFlags = XRHandSubsystem.UpdateSuccessFlags.None;
         }
 
+#if UNITY_6000_5_OR_NEWER
+        [NoAutoStaticsCleanup]
+#endif
         class HandGameObjects
         {
             GameObject m_HandRoot;
@@ -358,7 +426,7 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
 
                 var isSceneObject = meshPrefab.scene.IsValid();
                 m_HandRoot = isSceneObject ? meshPrefab : Instantiate(meshPrefab, parent);
-                m_HandRoot.SetActive(false);
+                m_HandRoot.SetActive(false); // Deactivate so that added components do not run OnEnable before they are finished being set up
 
                 m_HandRoot.transform.localPosition = Vector3.zero;
                 m_HandRoot.transform.localRotation = Quaternion.identity;
@@ -375,14 +443,17 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
                 if (m_MeshController == null)
                 {
                     m_MeshController = m_HandRoot.AddComponent<XRHandMeshController>();
-                    var renderer = m_HandRoot.GetComponentInChildren<SkinnedMeshRenderer>(true);
-                    if (renderer != null)
-                        m_MeshController.handMeshRenderer = renderer;
+                    for (var childIndex = 0; childIndex < m_HandRoot.transform.childCount; ++childIndex)
+                    {
+                        var childTransform = m_HandRoot.transform.GetChild(childIndex);
+                        if (childTransform.TryGetComponent<SkinnedMeshRenderer>(out var renderer))
+                            m_MeshController.handMeshRenderer = renderer;
+                    }
 
                     m_MeshController.handTrackingEvents = handEvents;
                 }
 
-                if (meshMaterial != null && m_MeshController.handMeshRenderer != null)
+                if (meshMaterial != null)
                 {
                     if (m_MeshController.handMeshRenderer.sharedMaterials.Length > 1)
                         m_MeshController.handMeshRenderer.sharedMaterials = new Material[] { meshMaterial };
@@ -395,22 +466,16 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
                 {
                     skeletonDriver = m_HandRoot.AddComponent<XRHandSkeletonDriver>();
                     skeletonDriver.jointTransformReferences = new List<JointToTransformReference>();
-                    
-                    // Flexible root wrist finder supporting custom naming conventions (Wrist, Hand, Mixamo, etc.)
-                    Transform root = FindBestWristTransform(m_HandRoot.transform);
+                    Transform root = null;
+                    for (var childIndex = 0; childIndex < m_HandRoot.transform.childCount; ++childIndex)
+                    {
+                        var child = m_HandRoot.transform.GetChild(childIndex);
+                        if (child.gameObject.name.EndsWith(XRHandJointID.Wrist.ToString()))
+                            root = child;
+                    }
+
                     skeletonDriver.rootTransform = root;
-
-                    if (root != null)
-                    {
-                        XRHandSkeletonDriverUtility.FindJointsFromRoot(skeletonDriver);
-                    }
-
-                    // Fallback if standard utility didn't map all joints due to custom naming
-                    if (skeletonDriver.jointTransformReferences == null || skeletonDriver.jointTransformReferences.Count == 0)
-                    {
-                        SetupCustomBoneMapping(skeletonDriver, m_HandRoot.transform);
-                    }
-
+                    XRHandSkeletonDriverUtility.FindJointsFromRoot(skeletonDriver);
                     skeletonDriver.InitializeFromSerializedReferences();
                     skeletonDriver.handTrackingEvents = handEvents;
                 }
@@ -426,138 +491,55 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
                     var jointTransformReference = skeletonDriver.jointTransformReferences[i];
                     var jointTransform = jointTransformReference.jointTransform;
                     var jointID = jointTransformReference.xrHandJointID;
-                    if (jointTransform != null)
-                    {
-                        AssignJoint(jointID, jointTransform, m_DrawJointsParent.transform);
-                    }
+                    AssignJoint(jointID, jointTransform, m_DrawJointsParent.transform);
                 }
 
                 m_HandRoot.SetActive(true);
             }
 
-            Transform FindBestWristTransform(Transform current)
-            {
-                string nameLower = current.name.ToLowerInvariant();
-                if (nameLower.Contains("wrist") || nameLower.Contains("hand") || nameLower.EndsWith("l_wrist") || nameLower.EndsWith("r_wrist"))
-                    return current;
-
-                for (int i = 0; i < current.childCount; i++)
-                {
-                    var found = FindBestWristTransform(current.GetChild(i));
-                    if (found != null) return found;
-                }
-                return null;
-            }
-
-            void SetupCustomBoneMapping(XRHandSkeletonDriver skeletonDriver, Transform root)
-            {
-                skeletonDriver.jointTransformReferences = new List<JointToTransformReference>();
-                // Map standard joints recursively by checking names
-                foreach (XRHandJointID jointId in Enum.GetValues(typeof(XRHandJointID)))
-                {
-                    if (jointId == XRHandJointID.Invalid || jointId == XRHandJointID.EndMarker)
-                        continue;
-
-                    Transform t = FindTransformByJointId(root, jointId);
-                    if (t != null)
-                    {
-                        skeletonDriver.jointTransformReferences.Add(new JointToTransformReference
-                        {
-                            xrHandJointID = jointId,
-                            jointTransform = t
-                        });
-                    }
-                }
-            }
-
-            Transform FindTransformByJointId(Transform current, XRHandJointID jointId)
-            {
-                string idStr = jointId.ToString().ToLowerInvariant();
-                string currentName = current.name.ToLowerInvariant();
-
-                if (currentName.Contains(idStr))
-                    return current;
-
-                for (int i = 0; i < current.childCount; i++)
-                {
-                    var found = FindTransformByJointId(current.GetChild(i), jointId);
-                    if (found != null) return found;
-                }
-                return null;
-            }
-
             public void OnDestroy()
             {
-                if (m_HandRoot != null)
+                Destroy(m_HandRoot);
+                m_HandRoot = null;
+
+                for (var jointIndex = 0; jointIndex < m_DrawJoints.Length; ++jointIndex)
                 {
-                    Destroy(m_HandRoot);
-                    m_HandRoot = null;
+                    Destroy(m_DrawJoints[jointIndex]);
+                    m_DrawJoints[jointIndex] = null;
                 }
 
-                if (m_DrawJoints != null)
+                for (var jointIndex = 0; jointIndex < m_VelocityParents.Length; ++jointIndex)
                 {
-                    for (var jointIndex = 0; jointIndex < m_DrawJoints.Length; ++jointIndex)
-                    {
-                        if (m_DrawJoints[jointIndex] != null)
-                        {
-                            Destroy(m_DrawJoints[jointIndex]);
-                            m_DrawJoints[jointIndex] = null;
-                        }
-                    }
+                    Destroy(m_VelocityParents[jointIndex]);
+                    m_VelocityParents[jointIndex] = null;
                 }
 
-                if (m_VelocityParents != null)
-                {
-                    for (var jointIndex = 0; jointIndex < m_VelocityParents.Length; ++jointIndex)
-                    {
-                        if (m_VelocityParents[jointIndex] != null)
-                        {
-                            Destroy(m_VelocityParents[jointIndex]);
-                            m_VelocityParents[jointIndex] = null;
-                        }
-                    }
-                }
-
-                if (m_DrawJointsParent != null)
-                {
-                    Destroy(m_DrawJointsParent);
-                    m_DrawJointsParent = null;
-                }
+                Destroy(m_DrawJointsParent);
+                m_DrawJointsParent = null;
             }
 
             public void ToggleDrawMesh(bool drawMesh)
             {
-                if (m_MeshController != null)
-                {
-                    m_MeshController.enabled = drawMesh;
-                    if (!drawMesh && m_MeshController.handMeshRenderer != null)
-                        m_MeshController.handMeshRenderer.enabled = false;
-                }
+                m_MeshController.enabled = drawMesh;
+                if (!drawMesh)
+                    m_MeshController.handMeshRenderer.enabled = false;
             }
 
             public void ToggleDebugDrawJoints(bool debugDrawJoints)
             {
                 for (int jointIndex = 0; jointIndex < m_DrawJoints.Length; ++jointIndex)
                 {
-                    if (m_DrawJoints[jointIndex] != null)
-                    {
-                        ToggleRenderers<MeshRenderer>(debugDrawJoints, m_DrawJoints[jointIndex].transform);
-                        if (m_Lines[jointIndex] != null)
-                            m_Lines[jointIndex].enabled = debugDrawJoints;
-                    }
+                    ToggleRenderers<MeshRenderer>(debugDrawJoints, m_DrawJoints[jointIndex].transform);
+                    m_Lines[jointIndex].enabled = debugDrawJoints;
                 }
 
-                if (m_Lines.Length > 0 && m_Lines[0] != null)
-                    m_Lines[0].enabled = false;
+                m_Lines[0].enabled = false;
             }
 
             public void SetVelocityType(VelocityType velocityType)
             {
                 for (int jointIndex = 0; jointIndex < m_VelocityParents.Length; ++jointIndex)
-                {
-                    if (m_VelocityParents[jointIndex] != null)
-                        ToggleRenderers<LineRenderer>(velocityType != VelocityType.None, m_VelocityParents[jointIndex].transform);
-                }
+                    ToggleRenderers<LineRenderer>(velocityType != VelocityType.None, m_VelocityParents[jointIndex].transform);
             }
 
             public void UpdateJoints(
@@ -604,19 +586,15 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
                     return;
 
                 var jointIndex = joint.id.ToIndex();
-                if (m_JointVisualizers[jointIndex] != null)
-                    m_JointVisualizers[jointIndex].NotifyTrackingState(joint.trackingState);
+                m_JointVisualizers[jointIndex].NotifyTrackingState(joint.trackingState);
 
                 if (!joint.TryGetPose(out var pose))
                     return;
 
-                if (m_DrawJoints[jointIndex] != null)
-                {
-                    m_DrawJoints[jointIndex].transform.localPosition = pose.position;
-                    m_DrawJoints[jointIndex].transform.localRotation = pose.rotation;
-                }
+                m_DrawJoints[jointIndex].transform.localPosition = pose.position;
+                m_DrawJoints[jointIndex].transform.localRotation = pose.rotation;
 
-                if (debugDrawJoints && joint.id != XRHandJointID.Wrist && m_DrawJoints[parentIndex] != null && m_DrawJoints[jointIndex] != null && m_Lines[jointIndex] != null)
+                if (debugDrawJoints && joint.id != XRHandJointID.Wrist)
                 {
                     s_LinePointsReuse[0] = m_DrawJoints[parentIndex].transform.position;
                     s_LinePointsReuse[1] = m_DrawJoints[jointIndex].transform.position;
@@ -629,7 +607,7 @@ namespace UnityEngine.XR.Hands.Samples.VisualizerSample
                     parentIndex = jointIndex;
                 }
 
-                if (velocityType != VelocityType.None && m_VelocityParents[jointIndex] != null && m_VelocityParents[jointIndex].TryGetComponent<LineRenderer>(out var renderer))
+                if (velocityType != VelocityType.None && m_VelocityParents[jointIndex].TryGetComponent<LineRenderer>(out var renderer))
                 {
                     m_VelocityParents[jointIndex].transform.localPosition = Vector3.zero;
                     m_VelocityParents[jointIndex].transform.localRotation = Quaternion.identity;

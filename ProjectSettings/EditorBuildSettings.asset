@@ -18,7 +18,7 @@ EditorBuildSettings:
     path: Assets/Scenes/Dev Scene's/Puzzle1.unity
     guid: 12efae37950a8904fb795f12b356813d
   - enabled: 0
-    path: Assets/Samples/XR Hands/1.9.0/HandVisualizer/HandVisualizer.unity
+    path: Assets/Samples/XR Hands/1.10.0/HandVisualizer/HandVisualizer.unity
     guid: ab7acf0d9677fbe4db51bc36647d4fcb
   - enabled: 1
     path: Assets/Scenes/Dev Scene's/JumpScareScene.unity
