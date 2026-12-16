@@ -4766,7 +4766,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameTimer
   timer: 0
-  maxTime: 10
+  maxTime: 600
   animator: {fileID: 1838231438}
   jumpscareDoll: {fileID: 1838231437}
 --- !u!4 &772710749
