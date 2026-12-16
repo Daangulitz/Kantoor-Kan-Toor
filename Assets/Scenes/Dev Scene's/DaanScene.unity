@@ -2126,9 +2126,7 @@ MonoBehaviour:
   - {fileID: 1172021187}
   - {fileID: 512846058}
   - {fileID: 1755656754}
-  spawnedDolls:
-  - {fileID: 2767495393693999719, guid: 2efedc794eeee81a9b49b853176deeac, type: 3}
-  - {fileID: 5717777145535133169, guid: f02348ed5fd30210ca686b9f316eee69, type: 3}
+  spawnedDolls: []
 --- !u!1 &338447817
 GameObject:
   m_ObjectHideFlags: 0
